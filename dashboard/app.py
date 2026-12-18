@@ -18,6 +18,7 @@ st.set_page_config(
 # ---------------- PATHS & CONSTANTS ----------------
 BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data"
+DASHBOARD_DATA_DIR = Path(__file__).resolve().parent / "data"
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 HDFC_BLUE = "#004C8F"
@@ -396,12 +397,23 @@ def inject_theme_and_layout() -> None:
     st.markdown(build_flying_dollars_html(), unsafe_allow_html=True)
 
 
+def read_project_csv(filename: str) -> pd.DataFrame:
+    """Read local CSV if present, otherwise fall back to bundled gzipped CSV for Streamlit Cloud."""
+    for candidate in (DATA_DIR / filename, DATA_DIR / "raw" / filename):
+        if candidate.exists():
+            return pd.read_csv(candidate)
+    gz_path = DASHBOARD_DATA_DIR / f"{filename}.gz"
+    if gz_path.exists():
+        return pd.read_csv(gz_path, compression="gzip")
+    raise FileNotFoundError(f"Could not find {filename} in data/, data/raw/, or dashboard/data/.")
+
+
 @st.cache_data
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Load loans, customers, and rolled-up account balances per project SQL rules."""
-    loans = pd.read_csv(DATA_DIR / "loans.csv")
-    customers = pd.read_csv(DATA_DIR / "customers.csv")
-    accounts = pd.read_csv(DATA_DIR / "accounts.csv")
+    loans = read_project_csv("loans.csv")
+    customers = read_project_csv("customers.csv")
+    accounts = read_project_csv("accounts.csv")
 
     # Apply sql/02_total_balance.sql rule: roll up account balances per customer
     acct_summary = (
