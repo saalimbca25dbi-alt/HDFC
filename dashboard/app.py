@@ -1,16 +1,15 @@
-"""HDFC Retail Banking Analytics - Single-Screen Products & Cross-Sell Dashboard."""
+"""HDFC Retail Banking Analytics - Single-Screen Credit Risk Dashboard."""
 
 import base64
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 # ---------------- PAGE CONFIG ----------------
 st.set_page_config(
-    page_title="HDFC Bank | Products Analytics",
+    page_title="HDFC Bank | Credit Risk Dashboard",
     page_icon="🏦",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -20,25 +19,11 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data"
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
-LOAN_PRODUCTS = ("Home Loan", "Personal Loan", "Auto Loan")
-
-PRODUCT_CATEGORY_MAP = {
-    "Savings Account": "Core Banking",
-    "Fixed Deposit": "Core Banking",
-    "Mutual Fund": "Wealth & Invest",
-    "Demat Account": "Wealth & Invest",
-    "Credit Card": "Cards & Protection",
-    "Insurance": "Cards & Protection",
-    "Home Loan": "Loan Cross-Tag",
-    "Personal Loan": "Loan Cross-Tag",
-    "Auto Loan": "Loan Cross-Tag",
-}
 
 HDFC_BLUE = "#004C8F"
 HDFC_NAVY = "#0B2545"
 HDFC_RED = "#ED232A"
 HDFC_GREEN = "#0E9F6E"
-HDFC_GOLD = "#D97706"
 
 INLINE_HDFC_LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" width="280" height="64">
   <rect x="4" y="4" width="56" height="56" rx="5" fill="#ED232A"/>
@@ -46,8 +31,8 @@ INLINE_HDFC_LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2
   <rect x="4" y="28" width="56" height="8" fill="#FFFFFF"/>
   <rect x="16" y="16" width="32" height="32" fill="#FFFFFF"/>
   <rect x="21" y="21" width="22" height="22" fill="#004C8F"/>
-  <text x="72" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="800" fill="#FFFFFF" letter-spacing="1.2">HDFC BANK</text>
-  <text x="73" y="51" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#FFE4E6" letter-spacing="1.1">PRODUCTS ANALYTICS</text>
+  <text x="72" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="800" fill="#004C8F" letter-spacing="1.2">HDFC BANK</text>
+  <text x="73" y="51" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#ED232A" letter-spacing="1.1">CREDIT RISK ANALYTICS</text>
 </svg>"""
 
 SIDEBAR_LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 56" width="250" height="56">
@@ -57,36 +42,29 @@ SIDEBAR_LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 5
   <rect x="14" y="14" width="28" height="28" fill="#FFFFFF"/>
   <rect x="19" y="19" width="18" height="18" fill="#004C8F"/>
   <text x="64" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF" letter-spacing="1">HDFC BANK</text>
-  <text x="65" y="45" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#93C5FD" letter-spacing="1">RETAIL PRODUCTS • GROUP</text>
+  <text x="65" y="45" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#93C5FD" letter-spacing="1">CREDIT RISK • PORTFOLIO</text>
 </svg>"""
-
 
 DOLLAR_BILL_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 96" width="220" height="96">
   <rect x="2" y="2" width="216" height="92" rx="4" fill="#F2F1E4" stroke="#36593C" stroke-width="2.5"/>
   <rect x="7" y="7" width="206" height="82" rx="2" fill="none" stroke="#4D7352" stroke-width="1.2" stroke-dasharray="3 1.5"/>
   <rect x="11" y="11" width="198" height="74" fill="#E6EBDC" stroke="#2D4A32" stroke-width="1"/>
-  <!-- Corner 100 numerals -->
   <text x="15" y="24" font-family="Georgia, serif" font-size="13" font-weight="800" fill="#2A4B30">100</text>
   <text x="180" y="24" font-family="Georgia, serif" font-size="13" font-weight="800" fill="#2A4B30">100</text>
   <text x="15" y="81" font-family="Georgia, serif" font-size="13" font-weight="800" fill="#2A4B30">100</text>
   <text x="176" y="81" font-family="Georgia, serif" font-size="14" font-weight="800" fill="#2A4B30">100</text>
-  <!-- Top banner -->
   <text x="110" y="21" text-anchor="middle" font-family="Georgia, serif" font-size="6.5" font-weight="700" fill="#243E29" letter-spacing="0.8">THE UNITED STATES OF AMERICA</text>
   <text x="110" y="82" text-anchor="middle" font-family="Georgia, serif" font-size="6" font-weight="700" fill="#243E29" letter-spacing="0.9">ONE HUNDRED DOLLARS</text>
-  <!-- Left Federal Reserve Seal -->
   <circle cx="42" cy="52" r="13" fill="none" stroke="#1F2937" stroke-width="1.5"/>
   <circle cx="42" cy="52" r="9.5" fill="none" stroke="#1F2937" stroke-width="0.9" stroke-dasharray="1.5 1"/>
   <text x="42" y="55" text-anchor="middle" font-family="Georgia, serif" font-size="9" font-weight="700" fill="#1F2937">C</text>
-  <!-- Center Portrait Oval -->
   <ellipse cx="110" cy="49" rx="23" ry="26" fill="#D4DAC8" stroke="#2D4A32" stroke-width="1.6"/>
   <ellipse cx="110" cy="49" rx="19" ry="22" fill="#E3E7D8" stroke="#4D7352" stroke-width="0.8"/>
   <circle cx="110" cy="43" r="8.5" fill="#7D8873"/>
   <path d="M96 67 C98 56, 122 56, 124 67 Z" fill="#636E5B"/>
-  <!-- Right Green Treasury Seal -->
   <circle cx="164" cy="50" r="11.5" fill="#2E7D4F" fill-opacity="0.28" stroke="#1E6B3E" stroke-width="1.4"/>
   <circle cx="164" cy="50" r="7.5" fill="none" stroke="#1E6B3E" stroke-width="1"/>
   <text x="164" y="53" text-anchor="middle" font-family="Georgia, serif" font-size="7" font-weight="800" fill="#165631">$</text>
-  <!-- Serial lines -->
   <text x="148" y="34" font-family="Courier New, monospace" font-size="5.5" font-weight="700" fill="#1E6B3E">HC 20713965 A</text>
   <text x="27" y="70" font-family="Courier New, monospace" font-size="5.5" font-weight="700" fill="#1E6B3E">FF 35451646 C</text>
 </svg>"""
@@ -99,9 +77,8 @@ def svg_to_data_uri(svg_text: str) -> str:
 
 
 def build_flying_dollars_html() -> str:
-    """Generate a lightweight pure-CSS animated layer of many realistic $100 dollar bills."""
+    """Generate a lightweight pure-CSS animated layer of 48 flying $100 dollar bills."""
     bill_uri = svg_to_data_uri(DOLLAR_BILL_SVG)
-    # 48 staggered $100 bills: (left%, width_px, duration_s, delay_s, variant)
     specs = [
         (1, 96, 11, -1, "A"), (5, 78, 14, -6, "B"), (9, 116, 10, -9, "C"),
         (13, 84, 13, -3, "A"), (17, 104, 12, -11, "B"), (21, 74, 15, -4, "C"),
@@ -133,7 +110,6 @@ def inject_theme_and_layout() -> None:
     st.markdown(
         """
         <style>
-        /* Hide default Streamlit chrome so everything fits cleanly in one viewport */
         #MainMenu, footer, header[data-testid="stHeader"] {
             visibility: hidden;
             height: 0px !important;
@@ -195,7 +171,7 @@ def inject_theme_and_layout() -> None:
         .fly-B { animation-name: flyB; animation-timing-function: linear; animation-iteration-count: infinite; }
         .fly-C { animation-name: flyC; animation-timing-function: linear; animation-iteration-count: infinite; }
 
-        /* Dark Executive Sidebar (matching reference aesthetic) */
+        /* Dark Executive Sidebar */
         section[data-testid="stSidebar"] {
             background: linear-gradient(180deg, #0D1526 0%, #0B1E3D 60%, #111827 100%);
             border-right: 2px solid #ED232A;
@@ -360,7 +336,6 @@ def inject_theme_and_layout() -> None:
             margin-bottom: 3px;
             display: block;
         }
-        /* Ultra-compact inline chart filter selectboxes */
         .main [data-baseweb="select"] > div {
             min-height: 27px !important;
             font-size: 0.73rem !important;
@@ -378,7 +353,6 @@ def inject_theme_and_layout() -> None:
             margin-top: -4px;
             line-height: 1.15;
         }
-        /* Key Takeaways Card */
         .takeaway-item {
             display: flex;
             align-items: flex-start;
@@ -405,7 +379,6 @@ def inject_theme_and_layout() -> None:
             justify-content: center;
             margin-top: 1px;
         }
-        /* Bottom Dark Overall Insight Bar */
         .insight-footer {
             background: #0F172A;
             color: #F8FAFC;
@@ -425,11 +398,12 @@ def inject_theme_and_layout() -> None:
 
 @st.cache_data
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Load products, customers, and rolled-up account balances per SQL cleaning rules."""
-    products = pd.read_csv(DATA_DIR / "products.csv")
+    """Load loans, customers, and rolled-up account balances per project SQL rules."""
+    loans = pd.read_csv(DATA_DIR / "loans.csv")
     customers = pd.read_csv(DATA_DIR / "customers.csv")
     accounts = pd.read_csv(DATA_DIR / "accounts.csv")
 
+    # Apply sql/02_total_balance.sql rule: roll up account balances per customer
     acct_summary = (
         accounts.groupby("customer_id", as_index=False)
         .agg(n_accounts=("account_id", "count"), total_balance_inr=("balance_inr", "sum"))
@@ -437,22 +411,23 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     customers = customers.merge(acct_summary, on="customer_id", how="left")
     customers["n_accounts"] = customers["n_accounts"].fillna(0).astype(int)
     customers["total_balance_inr"] = customers["total_balance_inr"].fillna(0).astype(float)
-    customers["churn_status"] = customers["is_churned"].map({0: "Active", 1: "Churned"})
 
-    products["start_date"] = pd.to_datetime(products["start_date"], errors="coerce")
-    customers["join_date"] = pd.to_datetime(customers["join_date"], errors="coerce")
+    loans["disbursal_date"] = pd.to_datetime(loans["disbursal_date"], errors="coerce")
     customers["churn_date"] = pd.to_datetime(customers["churn_date"], errors="coerce")
 
-    df = products.merge(customers, on="customer_id", how="left")
-    df["category"] = df["product"].map(PRODUCT_CATEGORY_MAP).fillna("Other")
-    df["is_loan_product"] = df["product"].isin(LOAN_PRODUCTS)
+    df = loans.merge(customers, on="customer_id", how="left")
+    # Apply sql/03_loans_after_churn.sql rule: flag loans disbursed after customer churn_date
     df["after_churn"] = (
         (df["is_churned"] == 1)
         & df["churn_date"].notna()
-        & (df["start_date"] > df["churn_date"])
+        & (df["disbursal_date"] > df["churn_date"])
     )
-    df["start_ym"] = df["start_date"].dt.to_period("M").astype(str)
-    df["start_year"] = df["start_date"].dt.year
+    df["default_status"] = df["default_flag"].map({0: "Non-Default", 1: "Default"})
+    df["churn_status"] = df["is_churned"].map({0: "Active", 1: "Churned"})
+    df["risk_tier"] = df["delinquency_count"].apply(
+        lambda d: "High Risk (2+)" if d >= 2 else ("Watch (1)" if d == 1 else "Clean (0)")
+    )
+    df["disbursal_ym"] = df["disbursal_date"].dt.to_period("M").astype(str)
     return df, customers
 
 
@@ -461,17 +436,17 @@ def apply_chart_filters(
     sidebar_mask: pd.Series,
     segment_val: str = "Use sidebar",
     state_val: str = "Use sidebar",
+    loan_val: str = "Use sidebar",
     income_val: str = "All",
-    status_val: str = "All",
-    product_val: str = "Use sidebar",
+    default_val: str = "All",
+    risk_val: str = "All",
     age_val: str = "All",
 ) -> pd.DataFrame:
-    """Apply per-chart inline overrides on top of sidebar or full dataset."""
+    """Apply per-chart inline overrides on top of sidebar filters."""
     df = base_df.copy()
     mask = pd.Series(True, index=df.index)
 
-    # Sidebar-linked defaults can be overridden by chart-specific selectors
-    if segment_val == "Use sidebar" and state_val == "Use sidebar" and product_val == "Use sidebar":
+    if segment_val == "Use sidebar" and state_val == "Use sidebar" and loan_val == "Use sidebar":
         mask &= sidebar_mask
     else:
         if segment_val == "Use sidebar":
@@ -484,26 +459,28 @@ def apply_chart_filters(
         elif state_val != "All":
             mask &= df["state"] == state_val
 
-        if product_val == "Use sidebar":
-            mask &= df["product"].isin(st.session_state["sb_prod_list"])
-        elif product_val != "All":
-            mask &= df["product"] == product_val
+        if loan_val == "Use sidebar":
+            mask &= df["loan_type"].isin(st.session_state["sb_loan_list"])
+        elif loan_val != "All":
+            mask &= df["loan_type"] == loan_val
 
-        mask &= df["start_date"].between(
+        mask &= df["disbursal_date"].between(
             st.session_state["sb_start_dt"], st.session_state["sb_end_dt"]
         )
 
     if income_val != "All":
         mask &= df["income_band"] == income_val
-    if status_val != "All":
-        mask &= df["churn_status"] == status_val
+    if default_val != "All":
+        mask &= df["default_status"] == default_val
+    if risk_val != "All":
+        mask &= df["risk_tier"] == risk_val
     if age_val != "All":
         mask &= df["age_band"] == age_val
 
     return df[mask]
 
 
-def compact_layout(fig: go.Figure, height: int = 225) -> go.Figure:
+def compact_layout(fig: go.Figure, height: int = 215) -> go.Figure:
     """Standardize compact transparent Plotly styling for single-screen fit."""
     fig.update_layout(
         height=height,
@@ -538,13 +515,14 @@ except Exception as exc:
     st.error(f"Could not load project CSVs: {exc}")
     st.stop()
 
-min_d = raw_df["start_date"].min().date()
-max_d = raw_df["start_date"].max().date()
-all_products = sorted(raw_df["product"].dropna().unique())
+min_d = raw_df["disbursal_date"].min().date()
+max_d = raw_df["disbursal_date"].max().date()
+all_loan_types = sorted(raw_df["loan_type"].dropna().unique())
 all_segments = sorted(raw_df["segment"].dropna().unique())
 all_states = sorted(raw_df["state"].dropna().unique())
 all_incomes = sorted(raw_df["income_band"].dropna().unique())
 all_ages = sorted(raw_df["age_band"].dropna().unique())
+all_risk_tiers = ["Clean (0)", "Watch (1)", "High Risk (2+)"]
 
 # ---------------- SIDEBAR MAIN FILTERS ----------------
 sidebar_logo_uri = svg_to_data_uri(SIDEBAR_LOGO_SVG)
@@ -556,18 +534,18 @@ st.sidebar.markdown("**Main Filters**")
 
 def reset_sidebar_filters() -> None:
     st.session_state["sb_dates"] = (min_d, max_d)
-    st.session_state["sb_prod"] = "All"
+    st.session_state["sb_loan"] = "All"
     st.session_state["sb_seg"] = "All"
     st.session_state["sb_state"] = "All"
-    st.session_state["sb_scope"] = "Clean v_holdings (Excl. Loans)"
+    st.session_state["sb_scope"] = "All Loans (loans.csv)"
 
-sb_dates = st.sidebar.date_input("Date range", value=(min_d, max_d), min_value=min_d, max_value=max_d, key="sb_dates")
-sb_prod = st.sidebar.selectbox("Product", ["All"] + all_products, key="sb_prod")
+sb_dates = st.sidebar.date_input("Disbursal Date Range", value=(min_d, max_d), min_value=min_d, max_value=max_d, key="sb_dates")
+sb_loan = st.sidebar.selectbox("Loan Type", ["All"] + all_loan_types, key="sb_loan")
 sb_seg = st.sidebar.selectbox("Customer Segment", ["All"] + all_segments, key="sb_seg")
 sb_state = st.sidebar.selectbox("State", ["All"] + all_states, key="sb_state")
 sb_scope = st.sidebar.selectbox(
-    "Data Scope (sql/04_holdings.sql)",
-    ["Clean v_holdings (Excl. Loans)", "All Raw products.csv"],
+    "Data Scope (sql/03_loans_after_churn.sql)",
+    ["All Loans (loans.csv)", "Exclude Post-Churn Loans", "Post-Churn Defect Only"],
     key="sb_scope",
 )
 st.sidebar.button("↺ Reset filters", on_click=reset_sidebar_filters)
@@ -577,20 +555,24 @@ if isinstance(sb_dates, (tuple, list)) and len(sb_dates) == 2:
 else:
     start_dt, end_dt = pd.to_datetime(min_d), pd.to_datetime(max_d)
 
-scoped_df = raw_df if sb_scope == "All Raw products.csv" else raw_df[~raw_df["is_loan_product"]].copy()
-scoped_products = sorted(scoped_df["product"].dropna().unique())
+if sb_scope == "Exclude Post-Churn Loans":
+    scoped_df = raw_df[~raw_df["after_churn"]].copy()
+elif sb_scope == "Post-Churn Defect Only":
+    scoped_df = raw_df[raw_df["after_churn"]].copy()
+else:
+    scoped_df = raw_df.copy()
 
-st.session_state["sb_prod_list"] = scoped_products if sb_prod == "All" else [sb_prod]
+st.session_state["sb_loan_list"] = all_loan_types if sb_loan == "All" else [sb_loan]
 st.session_state["sb_seg_list"] = all_segments if sb_seg == "All" else [sb_seg]
 st.session_state["sb_state_list"] = all_states if sb_state == "All" else [sb_state]
 st.session_state["sb_start_dt"] = start_dt
 st.session_state["sb_end_dt"] = end_dt
 
 sidebar_mask = (
-    scoped_df["product"].isin(st.session_state["sb_prod_list"])
+    scoped_df["loan_type"].isin(st.session_state["sb_loan_list"])
     & scoped_df["segment"].isin(st.session_state["sb_seg_list"])
     & scoped_df["state"].isin(st.session_state["sb_state_list"])
-    & scoped_df["start_date"].between(start_dt, end_dt)
+    & scoped_df["disbursal_date"].between(start_dt, end_dt)
 )
 sb_df = scoped_df[sidebar_mask]
 
@@ -598,13 +580,13 @@ st.sidebar.markdown(
     f"""
     <div class="sidebar-selection-card">
         <div style="color:#93C5FD;font-weight:700;font-size:0.68rem;letter-spacing:0.6px;">CURRENT SELECTION</div>
-        <div style="color:#FBBF24;font-weight:700;margin-top:2px;">{sb_prod} • {sb_seg} • {sb_state}</div>
+        <div style="color:#FBBF24;font-weight:700;margin-top:2px;">{sb_loan} • {sb_seg} • {sb_state}</div>
         <div style="font-size:1.25rem;font-weight:800;color:#FFFFFF;margin-top:3px;">{len(sb_df):,}</div>
-        <div style="color:#CBD5E1;">Holdings ({sb_df['customer_id'].nunique():,} customers)</div>
+        <div style="color:#CBD5E1;">Loans ({int(sb_df['default_flag'].sum()):,} defaults)</div>
     </div>
     <div style="margin-top:8px;font-size:0.69rem;color:#94A3B8;line-height:1.35;">
-        Source: <code>data/products.csv</code><br>
-        Customer table: {len(customers_df):,} customers
+        Source: <code>data/loans.csv</code><br>
+        Customer table: {len(customers_df):,} borrowers
     </div>
     """,
     unsafe_allow_html=True,
@@ -616,18 +598,17 @@ banner_logo_svg = (
     if (ASSETS_DIR / "hdfc_logo.svg").exists()
     else INLINE_HDFC_LOGO_SVG
 )
-# Render banner with white pill logo on the upper right as requested
 banner_logo_uri = svg_to_data_uri(banner_logo_svg)
 st.markdown(
     f"""
     <div class="hdfc-top-banner">
         <div class="hdfc-banner-left">
-            <div class="hdfc-banner-title">HDFC Retail Banking Analytics — Products Dashboard</div>
-            <div class="hdfc-banner-sub">Product Penetration, Balance Gap &amp; Cross-Sell Portfolio | Synthetic Training Data</div>
+            <div class="hdfc-banner-title">HDFC Retail Banking Analytics — Credit Risk Dashboard</div>
+            <div class="hdfc-banner-sub">Loan Default Risk, Delinquency Severity &amp; Exposure Concentration | Synthetic Training Data</div>
         </div>
         <div class="hdfc-banner-right">
             <span class="hdfc-pill-badge">📅 {start_dt.strftime('%d %b %Y')} – {end_dt.strftime('%d %b %Y')}</span>
-            <span class="hdfc-pill-badge">🟢 {sb_scope.split(' ')[0]} Mode</span>
+            <span class="hdfc-pill-badge">🟢 {len(sb_df):,} Loans</span>
             <div style="background:#FFFFFF;padding:4px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
                 <img src="{banner_logo_uri}" alt="HDFC Bank Logo" style="height:36px;display:block;">
             </div>
@@ -640,78 +621,86 @@ st.markdown(
 # ---------------- SINGLE-SCREEN PAGE SWITCHER ----------------
 active_view = st.radio(
     "Dashboard View",
-    ["📊 Products Overview", "🔎 Product Deep Dive"],
+    ["📊 Credit Risk Overview", "🔎 Loan & Portfolio Deep Dive"],
     horizontal=True,
     label_visibility="collapsed",
 )
 
 # ==============================================================================
-# VIEW 1: PRODUCTS OVERVIEW (SINGLE VIEWPORT, NO SCROLL)
+# VIEW 1: CREDIT RISK OVERVIEW (SINGLE VIEWPORT, NO SCROLL)
 # ==============================================================================
-if active_view == "📊 Products Overview":
-    # Row 1: 3 Compact KPIs
-    cust_ids = sb_df["customer_id"].unique()
-    sub_cust = customers_df[customers_df["customer_id"].isin(cust_ids)]
-    avg_bal_actual = sub_cust["total_balance_inr"].mean() if not sub_cust.empty else 0.0
-    avg_bal_stated = sub_cust["avg_monthly_balance_inr"].mean() if not sub_cust.empty else 0.0
-    retention_rate = (1 - sub_cust["is_churned"].mean()) * 100 if not sub_cust.empty else 0.0
+if active_view == "📊 Credit Risk Overview":
+    total_loans = len(sb_df)
+    total_exposure = sb_df["principal_inr"].sum()
+    default_loans = int(sb_df["default_flag"].sum())
+    default_rate = (default_loans / total_loans * 100) if total_loans else 0.0
+    default_exposure = sb_df.loc[sb_df["default_flag"] == 1, "principal_inr"].sum()
+    high_risk_n = int((sb_df["delinquency_count"] >= 2).sum())
     after_churn_n = int(sb_df["after_churn"].sum())
+    avg_rate = sb_df["interest_rate"].mean() if total_loans else 0.0
 
     k1, k2, k3 = st.columns(3)
     render_kpi_card(
         k1,
-        "Total Product Holdings",
-        f"{len(sb_df):,}",
-        f"{sb_df['customer_id'].nunique():,} unique customers • {sb_df['product'].nunique()} products",
+        "Total Loan Exposure",
+        f"₹{total_exposure / 1e7:,.2f} Cr",
+        f"{total_loans:,} loans • At-risk default exposure: ₹{default_exposure / 1e7:,.2f} Cr",
         "red",
     )
     render_kpi_card(
         k2,
-        "Actual Avg Balance / Customer",
-        f"₹{avg_bal_actual:,.0f}",
-        f"Stated avg: ₹{avg_bal_stated:,.0f} (Gap: +₹{avg_bal_actual - avg_bal_stated:,.0f})",
+        "Portfolio Default Rate",
+        f"{default_rate:.2f}%",
+        f"{default_loans:,} defaulted • {high_risk_n:,} high-delinquency (2+) loans",
         "",
     )
     render_kpi_card(
         k3,
-        "Customer Retention Rate",
-        f"{retention_rate:.1f}%",
-        f"Post-churn holdings flagged: {after_churn_n:,} (sql/04_holdings.sql)",
+        "Avg Interest Rate & Quality Flag",
+        f"{avg_rate:.2f}% p.a.",
+        f"Post-churn disbursals flagged: {after_churn_n:,} (sql/03_loans_after_churn.sql)",
         "green",
     )
 
-    # Row 2: Chart 1 (Dumbbell Balance Gap) & Chart 2 (Nested Concentric Donut)
+    # Row 2: Chart 1 (Dumbbell Risk Gap) & Chart 2 (Nested Concentric Donut)
     r2_c1, r2_c2 = st.columns([1.15, 1.0])
 
     with r2_c1:
         with st.container(border=True):
-            st.markdown('<span class="chart-pill-title">1. Product-wise Actual vs Stated Balance Gap (Dumbbell Chart)</span>', unsafe_allow_html=True)
+            st.markdown('<span class="chart-pill-title">1. Loan-Type Default vs Non-Default Risk Gap (Dumbbell Chart)</span>', unsafe_allow_html=True)
             f1a, f1b, f1c, f1d = st.columns(4)
             c1_seg = f1a.selectbox("Segment", ["Use sidebar", "All"] + all_segments, key="c1_seg")
             c1_state = f1b.selectbox("State", ["Use sidebar", "All"] + all_states, key="c1_state")
-            c1_status = f1c.selectbox("Status", ["All", "Active", "Churned"], key="c1_status")
-            c1_gap = f1d.selectbox("Gap view", ["All products", "Gap > ₹10.8k", "Top 5 gap"], key="c1_gap")
+            c1_inc = f1c.selectbox("Income", ["All"] + all_incomes, key="c1_inc")
+            c1_metric = f1d.selectbox("Compare metric", ["Delinquency Avg", "Interest Rate (%)", "Avg Principal (₹L)"], key="c1_metric")
 
-            d1 = apply_chart_filters(scoped_df, sidebar_mask, segment_val=c1_seg, state_val=c1_state, status_val=c1_status)
+            d1 = apply_chart_filters(scoped_df, sidebar_mask, segment_val=c1_seg, state_val=c1_state, income_val=c1_inc)
             if not d1.empty:
-                gap_df = (
-                    d1.groupby("product", as_index=False)
-                    .agg(stated=("avg_monthly_balance_inr", "mean"), actual=("total_balance_inr", "mean"))
-                )
-                gap_df["gap"] = gap_df["actual"] - gap_df["stated"]
-                if c1_gap == "Gap > ₹10.8k":
-                    gap_df = gap_df[gap_df["gap"] > 10800]
-                elif c1_gap == "Top 5 gap":
-                    gap_df = gap_df.nlargest(5, "gap")
-                gap_df = gap_df.sort_values("actual", ascending=True)
+                col_map = {
+                    "Delinquency Avg": "delinquency_count",
+                    "Interest Rate (%)": "interest_rate",
+                    "Avg Principal (₹L)": "principal_inr",
+                }
+                m_col = col_map[c1_metric]
+                piv = d1.groupby(["loan_type", "default_status"])[m_col].mean().unstack()
+                if "Non-Default" not in piv.columns:
+                    piv["Non-Default"] = 0.0
+                if "Default" not in piv.columns:
+                    piv["Default"] = 0.0
+                piv = piv.fillna(0.0).reset_index()
+                if c1_metric == "Avg Principal (₹L)":
+                    piv["Non-Default"] /= 1e5
+                    piv["Default"] /= 1e5
+                piv["gap"] = piv["Default"] - piv["Non-Default"]
+                piv = piv.sort_values("Default", ascending=True)
 
                 fig1 = go.Figure()
-                for _, row in gap_df.iterrows():
-                    line_color = HDFC_GREEN if row["gap"] >= 0 else HDFC_RED
+                for _, row in piv.iterrows():
+                    line_color = HDFC_RED if row["gap"] >= 0 else HDFC_GREEN
                     fig1.add_trace(
                         go.Scatter(
-                            x=[row["stated"], row["actual"]],
-                            y=[row["product"], row["product"]],
+                            x=[row["Non-Default"], row["Default"]],
+                            y=[row["loan_type"], row["loan_type"]],
                             mode="lines",
                             line=dict(color=line_color, width=3),
                             showlegend=False,
@@ -720,106 +709,111 @@ if active_view == "📊 Products Overview":
                     )
                 fig1.add_trace(
                     go.Scatter(
-                        x=gap_df["stated"], y=gap_df["product"],
-                        mode="markers", name="Stated Avg Balance",
+                        x=piv["Non-Default"], y=piv["loan_type"],
+                        mode="markers", name="Non-Default Avg",
                         marker=dict(color=HDFC_NAVY, size=9),
                     )
                 )
+                fmt = (
+                    (lambda g: f"{g:+.1f}L") if c1_metric == "Avg Principal (₹L)"
+                    else ((lambda g: f"{g:+.2f}%") if c1_metric == "Interest Rate (%)" else (lambda g: f"{g:+.2f}"))
+                )
                 fig1.add_trace(
                     go.Scatter(
-                        x=gap_df["actual"], y=gap_df["product"],
-                        mode="markers+text", name="Actual Total Balance",
+                        x=piv["Default"], y=piv["loan_type"],
+                        mode="markers+text", name="Defaulted Avg",
                         marker=dict(color=HDFC_RED, size=9),
-                        text=[f"+₹{g:,.0f}" for g in gap_df["gap"]],
+                        text=[fmt(g) for g in piv["gap"]],
                         textposition="middle right",
-                        textfont=dict(size=9, color=HDFC_GREEN),
+                        textfont=dict(size=9, color=HDFC_RED),
                     )
                 )
                 fig1.update_layout(
                     legend=dict(orientation="h", y=1.13, x=0.5, xanchor="center", font=dict(size=9.5)),
-                    xaxis=dict(title=None, tickprefix="₹", gridcolor="#E2E8F0"),
+                    xaxis=dict(title=None, gridcolor="#E2E8F0"),
                     yaxis=dict(title=None),
-                    margin=dict(l=6, r=54, t=24, b=8),
+                    margin=dict(l=6, r=52, t=24, b=8),
                 )
                 st.plotly_chart(compact_layout(fig1, 212), use_container_width=True)
             else:
-                st.info("No records match Chart 1 filters.")
-            st.markdown('<div class="chart-note">Navy = stated avg_monthly_balance_inr; Red = actual rolled-up total_balance_inr across accounts (sql/02_total_balance.sql).</div>', unsafe_allow_html=True)
+                st.info("No loans match Chart 1 filters.")
+            st.markdown('<div class="chart-note">Navy = Non-Default borrower average; Red = Defaulted borrower average. Wider span highlights stronger risk separation.</div>', unsafe_allow_html=True)
 
     with r2_c2:
         with st.container(border=True):
-            st.markdown('<span class="chart-pill-title">2. Customer Share vs Product Category Share (Nested Donut)</span>', unsafe_allow_html=True)
+            st.markdown('<span class="chart-pill-title">2. Loan Count Share vs Principal Exposure Share (Nested Donut)</span>', unsafe_allow_html=True)
             f2a, f2b, f2c, f2d = st.columns(4)
             c2_state = f2a.selectbox("State", ["Use sidebar", "All"] + all_states, key="c2_state")
             c2_inc = f2b.selectbox("Income", ["All"] + all_incomes, key="c2_inc")
-            c2_status = f2c.selectbox("Status", ["All", "Active", "Churned"], key="c2_status")
-            c2_dim = f2d.selectbox("Inner ring", ["Segment", "Age Band", "Churn Status"], key="c2_dim")
+            c2_def = f2c.selectbox("Status", ["All", "Non-Default", "Default"], key="c2_def")
+            c2_dim = f2d.selectbox("Compare by", ["Loan Type", "Segment", "Risk Tier"], key="c2_dim")
 
-            d2 = apply_chart_filters(scoped_df, sidebar_mask, state_val=c2_state, income_val=c2_inc, status_val=c2_status)
+            d2 = apply_chart_filters(scoped_df, sidebar_mask, state_val=c2_state, income_val=c2_inc, default_val=c2_def)
             if not d2.empty:
-                dim_col = {"Segment": "segment", "Age Band": "age_band", "Churn Status": "churn_status"}[c2_dim]
-                inner = d2.groupby(dim_col, as_index=False)["customer_id"].nunique()
-                outer = d2.groupby("category", as_index=False)["holding_id"].count()
+                dim_col = {"Loan Type": "loan_type", "Segment": "segment", "Risk Tier": "risk_tier"}[c2_dim]
+                inner = d2.groupby(dim_col, as_index=False)["loan_id"].count()
+                outer = d2.groupby(dim_col, as_index=False)["principal_inr"].sum()
 
+                palette = [HDFC_RED, HDFC_BLUE, "#0284C7", "#F59E0B", "#0E9F6E"]
                 fig2 = go.Figure()
                 fig2.add_trace(
                     go.Pie(
                         labels=inner[dim_col],
-                        values=inner["customer_id"],
+                        values=inner["loan_id"],
                         hole=0.38,
                         domain=dict(x=[0.22, 0.78], y=[0.18, 0.82]),
                         textinfo="percent",
                         textfont=dict(size=9, color="#FFFFFF"),
-                        marker=dict(colors=[HDFC_BLUE, "#2563EB", HDFC_RED, "#F59E0B", "#0E9F6E", "#64748B"]),
-                        name=c2_dim,
+                        marker=dict(colors=palette),
+                        name="Loan Count",
                         showlegend=True,
                     )
                 )
                 fig2.add_trace(
                     go.Pie(
-                        labels=outer["category"],
-                        values=outer["holding_id"],
+                        labels=outer[dim_col],
+                        values=outer["principal_inr"],
                         hole=0.66,
                         domain=dict(x=[0.06, 0.94], y=[0.0, 1.0]),
                         textinfo="label+percent",
                         textfont=dict(size=9.5),
-                        marker=dict(colors=[HDFC_NAVY, HDFC_RED, "#0284C7", "#10B981"]),
-                        name="Category",
+                        marker=dict(colors=palette),
+                        name="Principal Share",
                         showlegend=False,
                     )
                 )
                 fig2.update_layout(
-                    legend=dict(orientation="h", y=1.14, x=0.5, xanchor="center", font=dict(size=8.8)),
+                    legend=dict(orientation="h", y=1.14, x=0.5, xanchor="center", font=dict(size=8.6)),
                     margin=dict(l=4, r=4, t=22, b=4),
                 )
                 st.plotly_chart(compact_layout(fig2, 212), use_container_width=True)
             else:
-                st.info("No records match Chart 2 filters.")
-            st.markdown('<div class="chart-note">Inner ring = customer share by selected dimension; Outer ring = holdings share by product category.</div>', unsafe_allow_html=True)
+                st.info("No loans match Chart 2 filters.")
+            st.markdown('<div class="chart-note">Inner ring = share of loan count; Outer ring = share of ₹ principal exposure. Outer > inner signals higher ticket risk.</div>', unsafe_allow_html=True)
 
-    # Row 3: Chart 3 (Balance Contribution Funnel) & Key Takeaways Card
+    # Row 3: Chart 3 (Principal Exposure Funnel) & Key Takeaways Card
     r3_left, r3_right = st.columns([2.1, 1.0])
 
     with r3_left:
         with st.container(border=True):
-            st.markdown('<span class="chart-pill-title">3. Wealth & Holdings Contribution Across Customer Tiers (Funnel Chart)</span>', unsafe_allow_html=True)
+            st.markdown('<span class="chart-pill-title">3. Loan Principal Exposure Across Borrower Deciles (Funnel Chart)</span>', unsafe_allow_html=True)
             f3a, f3b, f3c, f3d = st.columns(4)
-            c3_prod = f3a.selectbox("Product", ["Use sidebar", "All"] + scoped_products, key="c3_prod")
+            c3_loan = f3a.selectbox("Loan Type", ["Use sidebar", "All"] + all_loan_types, key="c3_loan")
             c3_seg = f3b.selectbox("Segment", ["Use sidebar", "All"] + all_segments, key="c3_seg")
-            c3_state = f3c.selectbox("State", ["Use sidebar", "All"] + all_states, key="c3_state")
-            c3_rank = f3d.selectbox("Rank tiers by", ["Total Balance (₹)", "Avg Monthly Balance (₹)"], key="c3_rank")
+            c3_def = f3c.selectbox("Default status", ["All", "Default", "Non-Default"], key="c3_def")
+            c3_rank = f3d.selectbox("Rank deciles by", ["Principal (₹)", "Monthly EMI (₹)"], key="c3_rank")
 
-            d3 = apply_chart_filters(scoped_df, sidebar_mask, segment_val=c3_seg, state_val=c3_state, product_val=c3_prod)
-            if not d3.empty and d3["customer_id"].nunique() >= 8:
-                rank_col = "total_balance_inr" if c3_rank.startswith("Total") else "avg_monthly_balance_inr"
-                cust_u = d3.drop_duplicates("customer_id").sort_values(rank_col, ascending=False).reset_index(drop=True)
-                cust_u["tier"] = pd.qcut(cust_u.index, 8, labels=[f"Decile {i}" for i in range(1, 9)])
-                t_sum = cust_u.groupby("tier", observed=False)[rank_col].sum().reset_index()
+            d3 = apply_chart_filters(scoped_df, sidebar_mask, segment_val=c3_seg, loan_val=c3_loan, default_val=c3_def)
+            if not d3.empty and len(d3) >= 8:
+                rank_col = "principal_inr" if c3_rank.startswith("Principal") else "emi_inr"
+                d3_sorted = d3.sort_values(rank_col, ascending=False).reset_index(drop=True)
+                d3_sorted["decile"] = pd.qcut(d3_sorted.index, 8, labels=[f"Decile {i}" for i in range(1, 9)])
+                t_sum = d3_sorted.groupby("decile", observed=False)[rank_col].sum().reset_index()
                 t_sum["pct"] = t_sum[rank_col] / t_sum[rank_col].sum() * 100
 
                 fig3 = go.Figure(
                     go.Funnel(
-                        y=t_sum["tier"],
+                        y=t_sum["decile"],
                         x=t_sum["pct"],
                         text=[f"{v:.1f}%" for v in t_sum["pct"]],
                         textinfo="text",
@@ -834,102 +828,105 @@ if active_view == "📊 Products Overview":
                 top1_pct = float(t_sum.iloc[0]["pct"])
                 top3_pct = float(t_sum.iloc[:3]["pct"].sum())
             else:
-                st.info("Not enough customers in selection for 8-tier funnel.")
+                st.info("Not enough loans in selection for 8-tier exposure funnel.")
                 top1_pct, top3_pct = 0.0, 0.0
-            st.markdown('<div class="chart-note">Customers ranked highest to lowest into 8 equal tiers; bars show % share of cumulative customer balance.</div>', unsafe_allow_html=True)
+            st.markdown('<div class="chart-note">Loans ranked highest to lowest into 8 equal tiers; bars show % of total principal/EMI exposure held by each decile.</div>', unsafe_allow_html=True)
 
     with r3_right:
         with st.container(border=True):
             st.markdown('<span class="chart-pill-title">📌 Key Takeaways</span>', unsafe_allow_html=True)
-            top_prod = sb_df["product"].value_counts().idxmax() if not sb_df.empty else "N/A"
-            top_prod_n = int(sb_df["product"].value_counts().max()) if not sb_df.empty else 0
-            multi_pct = (sub_cust["num_products"] >= 2).mean() * 100 if not sub_cust.empty else 0.0
-            churn_1 = sub_cust.loc[sub_cust["num_products"] == 1, "is_churned"].mean() * 100 if (sub_cust["num_products"] == 1).any() else 0.0
-            churn_5p = sub_cust.loc[sub_cust["num_products"] >= 5, "is_churned"].mean() * 100 if (sub_cust["num_products"] >= 5).any() else 0.0
+            if not sb_df.empty:
+                by_type = sb_df.groupby("loan_type")["default_flag"].mean().mul(100)
+                worst_type = by_type.idxmax()
+                worst_rate = float(by_type.max())
+                best_type = by_type.idxmin()
+                best_rate = float(by_type.min())
+                delinq6_rate = (
+                    sb_df.loc[sb_df["delinquency_count"] >= 4, "default_flag"].mean() * 100
+                    if (sb_df["delinquency_count"] >= 4).any() else 0.0
+                )
+            else:
+                worst_type, worst_rate, best_type, best_rate, delinq6_rate = "N/A", 0.0, "N/A", 0.0, 0.0
 
             st.markdown(
                 f"""
                 <div class="takeaway-item"><span class="takeaway-num">1</span>
-                    <div><b>{top_prod}</b> leads the portfolio with <b>{top_prod_n:,}</b> active holdings in current scope.</div>
+                    <div><b>{worst_type}</b> carries the highest default rate at <b>{worst_rate:.1f}%</b> vs <b>{best_type}</b> ({best_rate:.1f}%).</div>
                 </div>
                 <div class="takeaway-item"><span class="takeaway-num">2</span>
-                    <div>Top balance decile holds <b>{top1_pct:.1f}%</b> of balance; top 3 tiers concentrate <b>{top3_pct:.1f}%</b>.</div>
+                    <div>Top exposure decile holds <b>{top1_pct:.1f}%</b> of portfolio value; top 3 deciles concentrate <b>{top3_pct:.1f}%</b>.</div>
                 </div>
                 <div class="takeaway-item"><span class="takeaway-num">3</span>
-                    <div>Multi-product depth reduces churn: 1-product churn is <b>{churn_1:.1f}%</b> vs <b>{churn_5p:.1f}%</b> for 5+ products.</div>
+                    <div>Severe delinquency (4+ missed payments) drives default risk up to <b>{delinq6_rate:.1f}%</b>.</div>
                 </div>
                 <div class="takeaway-item"><span class="takeaway-num">4</span>
-                    <div><b>{multi_pct:.1f}%</b> of customers hold 2+ products; <b>{after_churn_n:,}</b> post-churn holdings flagged.</div>
+                    <div><b>{high_risk_n:,}</b> watchlist loans (2+ delinquencies) and <b>{after_churn_n:,}</b> post-churn loans need priority review.</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
 
     st.markdown(
-        f'<div class="insight-footer"><b>Overall Insight:</b> {top_prod} anchors penetration ({top_prod_n:,} holdings), '
-        f'actual total balances exceed stated averages by +₹{avg_bal_actual - avg_bal_stated:,.0f}/customer, '
-        f'and the top 3 wealth tiers hold {top3_pct:.1f}% of total deposits.</div>',
+        f'<div class="insight-footer"><b>Overall Insight:</b> {worst_type} has the highest default risk ({worst_rate:.1f}%), '
+        f'the top 3 borrower deciles concentrate {top3_pct:.1f}% of total exposure, and {high_risk_n:,} high-delinquency loans require immediate mitigation.</div>',
         unsafe_allow_html=True,
     )
 
 # ==============================================================================
-# VIEW 2: PRODUCT DEEP DIVE (2x2 UNIQUE CHARTS, NO SCROLL)
+# VIEW 2: LOAN & PORTFOLIO DEEP DIVE (2x2 UNIQUE CHARTS, NO SCROLL)
 # ==============================================================================
 else:
     top_l, top_r = st.columns([3.0, 1.1])
     with top_r:
-        selected_product = st.selectbox(
-            "Product selector",
-            scoped_products,
-            index=scoped_products.index("Fixed Deposit") if "Fixed Deposit" in scoped_products else 0,
-            key="deep_prod_sel",
+        selected_loan = st.selectbox(
+            "Loan Type selector",
+            all_loan_types,
+            index=all_loan_types.index("Home Loan") if "Home Loan" in all_loan_types else 0,
+            key="deep_loan_sel",
         )
     with top_l:
-        sel_df = sb_df[sb_df["product"] == selected_product]
-        sel_cust = customers_df[customers_df["customer_id"].isin(sel_df["customer_id"].unique())]
-        sel_ret = (1 - sel_cust["is_churned"].mean()) * 100 if not sel_cust.empty else 0.0
-        sel_bal = sel_cust["total_balance_inr"].sum() if not sel_cust.empty else 0.0
+        sel_df = sb_df[sb_df["loan_type"] == selected_loan]
+        sel_exp = sel_df["principal_inr"].sum()
+        sel_def_rate = sel_df["default_flag"].mean() * 100 if not sel_df.empty else 0.0
+        sel_delinq = sel_df["delinquency_count"].mean() if not sel_df.empty else 0.0
 
         dk1, dk2, dk3 = st.columns(3)
-        render_kpi_card(dk1, f"{selected_product} Customers", f"{len(sel_cust):,}", "Unique holding customers in selection", "")
-        render_kpi_card(dk2, "Total Balance Exposure", f"₹{sel_bal / 1e7:,.2f} Cr", f"Avg ₹{sel_cust['total_balance_inr'].mean() if not sel_cust.empty else 0:,.0f} / customer", "red")
-        render_kpi_card(dk3, "Product Retention Rate", f"{sel_ret:.1f}%", f"Avg products/holder: {sel_cust['num_products'].mean() if not sel_cust.empty else 0:.2f}", "green")
+        render_kpi_card(dk1, f"{selected_loan} Count", f"{len(sel_df):,}", f"{int(sel_df['default_flag'].sum()):,} defaulted loans in selection", "")
+        render_kpi_card(dk2, "Loan Principal Exposure", f"₹{sel_exp / 1e7:,.2f} Cr", f"Avg loan: ₹{sel_df['principal_inr'].mean() / 1e5 if not sel_df.empty else 0:,.2f} L", "red")
+        render_kpi_card(dk3, "Type Default Rate", f"{sel_def_rate:.2f}%", f"Avg delinquencies: {sel_delinq:.2f} • Avg rate: {sel_df['interest_rate'].mean() if not sel_df.empty else 0:.2f}%", "green")
 
-    # 2x2 Grid of 4 Unique Charts: Sunburst, Waterfall, Dual Gauges, Sankey
     g_r1_c1, g_r1_c2 = st.columns(2)
 
     with g_r1_c1:
         with st.container(border=True):
-            st.markdown('<span class="chart-pill-title">4. Hierarchy Breakdown: Category → Product → Segment (Sunburst)</span>', unsafe_allow_html=True)
+            st.markdown('<span class="chart-pill-title">4. Portfolio Risk Hierarchy: Loan Type → Segment → Status (Sunburst)</span>', unsafe_allow_html=True)
             f4a, f4b, f4c, f4d = st.columns(4)
             c4_state = f4a.selectbox("State", ["Use sidebar", "All"] + all_states, key="c4_state")
             c4_inc = f4b.selectbox("Income", ["All"] + all_incomes, key="c4_inc")
-            c4_status = f4c.selectbox("Status", ["All", "Active", "Churned"], key="c4_status")
-            c4_size = f4d.selectbox("Size by", ["Holdings Count", "Total Balance"], key="c4_size")
+            c4_risk = f4c.selectbox("Risk tier", ["All"] + all_risk_tiers, key="c4_risk")
+            c4_size = f4d.selectbox("Size by", ["Principal Exposure (₹)", "Loan Count"], key="c4_size")
 
-            d4 = apply_chart_filters(scoped_df, sidebar_mask, state_val=c4_state, income_val=c4_inc, status_val=c4_status)
+            d4 = apply_chart_filters(scoped_df, sidebar_mask, state_val=c4_state, income_val=c4_inc, risk_val=c4_risk)
             if not d4.empty:
-                val_col = "holding_id" if c4_size == "Holdings Count" else "total_balance_inr"
-                agg_fn = "count" if c4_size == "Holdings Count" else "sum"
-                sb_agg = d4.groupby(["category", "product", "segment"], as_index=False)[val_col].agg(agg_fn)
+                val_col = "principal_inr" if c4_size.startswith("Principal") else "loan_id"
+                agg_fn = "sum" if c4_size.startswith("Principal") else "count"
+                sb_agg = d4.groupby(["loan_type", "segment", "default_status"], as_index=False)[val_col].agg(agg_fn)
 
                 ids, labels, parents, values, colors = [], [], [], [], []
-                cat_vals = sb_agg.groupby("category")[val_col].sum()
-                for cat, v in cat_vals.items():
-                    ids.append(cat); labels.append(cat); parents.append(""); values.append(float(v))
-                    colors.append(HDFC_BLUE if cat == "Core Banking" else (HDFC_RED if cat == "Wealth & Invest" else "#0284C7"))
+                for lt, v in sb_agg.groupby("loan_type")[val_col].sum().items():
+                    ids.append(lt); labels.append(lt); parents.append(""); values.append(float(v))
+                    colors.append("#F59E0B" if lt == selected_loan else HDFC_BLUE)
 
-                prod_vals = sb_agg.groupby(["category", "product"])[val_col].sum()
-                for (cat, prod), v in prod_vals.items():
-                    ids.append(f"{cat}|{prod}"); labels.append(prod); parents.append(cat); values.append(float(v))
-                    colors.append("#F59E0B" if prod == selected_product else "#60A5FA")
+                for (lt, seg), v in sb_agg.groupby(["loan_type", "segment"])[val_col].sum().items():
+                    ids.append(f"{lt}|{seg}"); labels.append(seg); parents.append(lt); values.append(float(v))
+                    colors.append("#FCD34D" if lt == selected_loan else "#60A5FA")
 
                 for _, r in sb_agg.iterrows():
-                    ids.append(f"{r['category']}|{r['product']}|{r['segment']}")
-                    labels.append(r["segment"])
-                    parents.append(f"{r['category']}|{r['product']}")
+                    ids.append(f"{r['loan_type']}|{r['segment']}|{r['default_status']}")
+                    labels.append(r["default_status"])
+                    parents.append(f"{r['loan_type']}|{r['segment']}")
                     values.append(float(r[val_col]))
-                    colors.append("#FCD34D" if r["product"] == selected_product else "#BFDBFE")
+                    colors.append(HDFC_RED if r["default_status"] == "Default" else HDFC_GREEN)
 
                 fig4 = go.Figure(
                     go.Sunburst(
@@ -943,30 +940,30 @@ else:
                 fig4.update_layout(margin=dict(l=4, r=4, t=6, b=4))
                 st.plotly_chart(compact_layout(fig4, 200), use_container_width=True)
             else:
-                st.info("No data matches Sunburst filters.")
-            st.markdown(f'<div class="chart-note">Selected product ({selected_product}) is highlighted in gold; inner ring = Category, outer = Product/Segment.</div>', unsafe_allow_html=True)
+                st.info("No loans match Sunburst filters.")
+            st.markdown(f'<div class="chart-note">Selected loan type ({selected_loan}) is highlighted in gold; inner ring = Loan Type, outer = Segment/Status.</div>', unsafe_allow_html=True)
 
     with g_r1_c2:
         with st.container(border=True):
-            st.markdown('<span class="chart-pill-title">5. Monthly Onboarding Momentum (Waterfall Chart)</span>', unsafe_allow_html=True)
+            st.markdown('<span class="chart-pill-title">5. Monthly Disbursal Exposure Momentum (Waterfall Chart)</span>', unsafe_allow_html=True)
             f5a, f5b, f5c, f5d = st.columns(4)
             c5_seg = f5a.selectbox("Segment", ["Use sidebar", "All"] + all_segments, key="c5_seg")
             c5_state = f5b.selectbox("State", ["Use sidebar", "All"] + all_states, key="c5_state")
-            c5_inc = f5c.selectbox("Income", ["All"] + all_incomes, key="c5_inc")
-            c5_scope = f5d.selectbox("Product scope", ["Selected product", "All products"], key="c5_scope")
+            c5_def = f5c.selectbox("Status", ["All", "Default", "Non-Default"], key="c5_def")
+            c5_scope = f5d.selectbox("Loan scope", ["Selected loan type", "All loan types"], key="c5_scope")
 
             d5 = apply_chart_filters(
-                scoped_df, sidebar_mask, segment_val=c5_seg, state_val=c5_state, income_val=c5_inc,
-                product_val=selected_product if c5_scope == "Selected product" else "Use sidebar"
+                scoped_df, sidebar_mask, segment_val=c5_seg, state_val=c5_state, default_val=c5_def,
+                loan_val=selected_loan if c5_scope == "Selected loan type" else "Use sidebar"
             )
             if not d5.empty:
-                m_counts = d5.groupby("start_ym")["holding_id"].count().sort_index().tail(6)
-                if len(m_counts) >= 2:
-                    x_labels = list(m_counts.index)
-                    vals = list(m_counts.values)
-                    deltas = [int(vals[0])] + [int(vals[i] - vals[i - 1]) for i in range(1, len(vals))]
+                m_sum = d5.groupby("disbursal_ym")["principal_inr"].sum().sort_index().tail(6) / 1e5
+                if len(m_sum) >= 2:
+                    x_labels = list(m_sum.index)
+                    vals = list(m_sum.values)
+                    deltas = [float(vals[0])] + [float(vals[i] - vals[i - 1]) for i in range(1, len(vals))]
                     measures = ["absolute"] + ["relative"] * (len(vals) - 1)
-                    texts = [f"{vals[0]:,}"] + [f"{d:+,}" for d in deltas[1:]]
+                    texts = [f"₹{vals[0]:,.0f}L"] + [f"{d:+,.0f}L" for d in deltas[1:]]
 
                     fig5 = go.Figure(
                         go.Waterfall(
@@ -984,21 +981,21 @@ else:
                     )
                     fig5.update_layout(
                         xaxis=dict(title=None),
-                        yaxis=dict(title="Holdings", gridcolor="#E2E8F0"),
+                        yaxis=dict(title="Exposure (₹ Lakhs)", gridcolor="#E2E8F0"),
                         margin=dict(l=8, r=8, t=18, b=6),
                     )
                     st.plotly_chart(compact_layout(fig5, 200), use_container_width=True)
                 else:
                     st.info("Need at least 2 months for Waterfall.")
             else:
-                st.info("No data matches Waterfall filters.")
-            st.markdown('<div class="chart-note">First bar = starting month volume; green/red bars = month-over-month onboarding delta over last 6 months.</div>', unsafe_allow_html=True)
+                st.info("No loans match Waterfall filters.")
+            st.markdown('<div class="chart-note">First bar = starting month exposure (₹L); green/red bars = month-over-month disbursal delta.</div>', unsafe_allow_html=True)
 
     g_r2_c1, g_r2_c2 = st.columns(2)
 
     with g_r2_c1:
         with st.container(border=True):
-            st.markdown('<span class="chart-pill-title">6. Multi-Product Penetration & Active Health (Dual Gauges)</span>', unsafe_allow_html=True)
+            st.markdown('<span class="chart-pill-title">6. Default Rate & High-Delinquency Risk (Dual Gauges)</span>', unsafe_allow_html=True)
             f6a, f6b, f6c, f6d = st.columns(4)
             c6_seg = f6a.selectbox("Segment", ["Use sidebar", "All"] + all_segments, key="c6_seg")
             c6_state = f6b.selectbox("State", ["Use sidebar", "All"] + all_states, key="c6_state")
@@ -1007,32 +1004,31 @@ else:
 
             d6 = apply_chart_filters(scoped_df, sidebar_mask, segment_val=c6_seg, state_val=c6_state, income_val=c6_inc, age_val=c6_age)
             if not d6.empty:
-                c6_cust = d6.drop_duplicates("customer_id")
-                multi_rate = (c6_cust["num_products"] >= 2).mean() * 100
-                active_rate = (1 - c6_cust["is_churned"].mean()) * 100
+                def_pct = d6["default_flag"].mean() * 100
+                hi_del_pct = (d6["delinquency_count"] >= 2).mean() * 100
 
                 fig6 = go.Figure()
                 fig6.add_trace(
                     go.Indicator(
                         mode="gauge+number",
-                        value=multi_rate,
+                        value=def_pct,
                         number={"suffix": "%", "font": {"size": 22, "color": HDFC_NAVY}},
-                        title={"text": f"<b>Multi-Product (2+)</b><br><span style='font-size:10px;color:#64748B'>{int((c6_cust['num_products']>=2).sum()):,} of {len(c6_cust):,} custs</span>", "font": {"size": 12}},
+                        title={"text": f"<b>Default Rate</b><br><span style='font-size:10px;color:#64748B'>{int(d6['default_flag'].sum()):,} of {len(d6):,} loans</span>", "font": {"size": 12}},
                         domain={"x": [0.02, 0.47], "y": [0.0, 0.85]},
                         gauge={
-                            "axis": {"range": [0, 100], "tickwidth": 1, "tickfont": {"size": 9}},
+                            "axis": {"range": [0, 50], "tickwidth": 1, "tickfont": {"size": 9}},
                             "bar": {"color": HDFC_RED},
                             "bgcolor": "#EEF2F6",
-                            "steps": [{"range": [0, 100], "color": "#FEE2E2"}],
+                            "steps": [{"range": [0, 50], "color": "#FEE2E2"}],
                         },
                     )
                 )
                 fig6.add_trace(
                     go.Indicator(
                         mode="gauge+number",
-                        value=active_rate,
+                        value=hi_del_pct,
                         number={"suffix": "%", "font": {"size": 22, "color": HDFC_NAVY}},
-                        title={"text": f"<b>Active Retention</b><br><span style='font-size:10px;color:#64748B'>{int((c6_cust['is_churned']==0).sum()):,} active custs</span>", "font": {"size": 12}},
+                        title={"text": f"<b>High Delinquency (2+)</b><br><span style='font-size:10px;color:#64748B'>{int((d6['delinquency_count']>=2).sum()):,} watchlist loans</span>", "font": {"size": 12}},
                         domain={"x": [0.53, 0.98], "y": [0.0, 0.85]},
                         gauge={
                             "axis": {"range": [0, 100], "tickwidth": 1, "tickfont": {"size": 9}},
@@ -1045,47 +1041,47 @@ else:
                 fig6.update_layout(margin=dict(l=8, r=8, t=22, b=4))
                 st.plotly_chart(compact_layout(fig6, 200), use_container_width=True)
             else:
-                st.info("No data matches Gauge filters.")
-            st.markdown('<div class="chart-note">Left gauge = share of customers holding 2+ products; Right gauge = share of active non-churned customers.</div>', unsafe_allow_html=True)
+                st.info("No loans match Gauge filters.")
+            st.markdown('<div class="chart-note">Left gauge = portfolio default rate (%); Right gauge = share of loans with 2+ delinquent payments.</div>', unsafe_allow_html=True)
 
     with g_r2_c2:
         with st.container(border=True):
-            st.markdown('<span class="chart-pill-title">7. Customer Flow: Segment → Category → Churn Outcome (Sankey)</span>', unsafe_allow_html=True)
+            st.markdown('<span class="chart-pill-title">7. Credit Flow: Segment → Loan Type → Default Outcome (Sankey)</span>', unsafe_allow_html=True)
             f7a, f7b, f7c, f7d = st.columns(4)
             c7_state = f7a.selectbox("State", ["Use sidebar", "All"] + all_states, key="c7_state")
             c7_inc = f7b.selectbox("Income", ["All"] + all_incomes, key="c7_inc")
-            c7_scope = f7c.selectbox("Product scope", ["All products", "Selected product"], key="c7_scope")
-            c7_flow = f7d.selectbox("Flow size by", ["Holdings Count", "Total Balance"], key="c7_flow")
+            c7_scope = f7c.selectbox("Loan scope", ["All loan types", "Selected loan type"], key="c7_scope")
+            c7_flow = f7d.selectbox("Flow size by", ["Principal Exposure (₹)", "Loan Count"], key="c7_flow")
 
             d7 = apply_chart_filters(
                 scoped_df, sidebar_mask, state_val=c7_state, income_val=c7_inc,
-                product_val=selected_product if c7_scope == "Selected product" else "Use sidebar"
+                loan_val=selected_loan if c7_scope == "Selected loan type" else "Use sidebar"
             )
             if not d7.empty:
-                val_col = "holding_id" if c7_flow == "Holdings Count" else "total_balance_inr"
-                agg_fn = "count" if c7_flow == "Holdings Count" else "sum"
+                val_col = "principal_inr" if c7_flow.startswith("Principal") else "loan_id"
+                agg_fn = "sum" if c7_flow.startswith("Principal") else "count"
 
                 segs = sorted(d7["segment"].unique())
-                cats = sorted(d7["category"].unique())
-                outs = ["Active", "Churned"]
-                labels = segs + cats + outs
+                ltypes = sorted(d7["loan_type"].unique())
+                outs = ["Non-Default", "Default"]
+                labels = segs + ltypes + outs
                 idx = {name: i for i, name in enumerate(labels)}
 
-                link_sc = d7.groupby(["segment", "category"], as_index=False)[val_col].agg(agg_fn)
-                link_co = d7.groupby(["category", "churn_status"], as_index=False)[val_col].agg(agg_fn)
+                link_sl = d7.groupby(["segment", "loan_type"], as_index=False)[val_col].agg(agg_fn)
+                link_lo = d7.groupby(["loan_type", "default_status"], as_index=False)[val_col].agg(agg_fn)
 
-                sources = [idx[r["segment"]] for _, r in link_sc.iterrows()] + [idx[r["category"]] for _, r in link_co.iterrows()]
-                targets = [idx[r["category"]] for _, r in link_sc.iterrows()] + [idx[r["churn_status"]] for _, r in link_co.iterrows()]
-                values = [float(r[val_col]) for _, r in link_sc.iterrows()] + [float(r[val_col]) for _, r in link_co.iterrows()]
+                sources = [idx[r["segment"]] for _, r in link_sl.iterrows()] + [idx[r["loan_type"]] for _, r in link_lo.iterrows()]
+                targets = [idx[r["loan_type"]] for _, r in link_sl.iterrows()] + [idx[r["default_status"]] for _, r in link_lo.iterrows()]
+                values = [float(r[val_col]) for _, r in link_sl.iterrows()] + [float(r[val_col]) for _, r in link_lo.iterrows()]
 
                 node_colors = (
                     [HDFC_BLUE] * len(segs)
-                    + ["#0284C7", HDFC_RED, "#F59E0B", "#6366F1"][: len(cats)]
+                    + ["#0284C7", "#F59E0B", "#6366F1", "#14B8A6", "#8B5CF6"][: len(ltypes)]
                     + [HDFC_GREEN, HDFC_RED]
                 )
-                link_colors = ["rgba(0, 76, 143, 0.25)"] * len(link_sc) + [
-                    "rgba(14, 159, 110, 0.30)" if r["churn_status"] == "Active" else "rgba(237, 35, 42, 0.35)"
-                    for _, r in link_co.iterrows()
+                link_colors = ["rgba(0, 76, 143, 0.24)"] * len(link_sl) + [
+                    "rgba(14, 159, 110, 0.30)" if r["default_status"] == "Non-Default" else "rgba(237, 35, 42, 0.38)"
+                    for _, r in link_lo.iterrows()
                 ]
 
                 fig7 = go.Figure(
@@ -1097,12 +1093,12 @@ else:
                 fig7.update_layout(margin=dict(l=4, r=4, t=8, b=4))
                 st.plotly_chart(compact_layout(fig7, 200), use_container_width=True)
             else:
-                st.info("No data matches Sankey filters.")
-            st.markdown('<div class="chart-note">Left = Customer Segment; Middle = Product Category; Right = Active vs Churned outcome.</div>', unsafe_allow_html=True)
+                st.info("No loans match Sankey filters.")
+            st.markdown('<div class="chart-note">Left = Customer Segment; Middle = Loan Type; Right = Non-Default vs Default outcome.</div>', unsafe_allow_html=True)
 
     st.markdown(
-        f'<div class="insight-footer"><b>{selected_product} Summary:</b> Held by <b>{len(sel_cust):,}</b> customers '
-        f'(₹{sel_bal / 1e7:,.2f} Cr total balance exposure) with <b>{sel_ret:.1f}%</b> retention and '
-        f'<b>{sel_cust["num_products"].mean() if not sel_cust.empty else 0:.2f}</b> average products per holder.</div>',
+        f'<div class="insight-footer"><b>{selected_loan} Summary:</b> {len(sel_df):,} loans totaling '
+        f'<b>₹{sel_exp / 1e7:,.2f} Cr</b> exposure, with a <b>{sel_def_rate:.2f}%</b> default rate and '
+        f'<b>{sel_delinq:.2f}</b> average delinquencies per loan.</div>',
         unsafe_allow_html=True,
     )
