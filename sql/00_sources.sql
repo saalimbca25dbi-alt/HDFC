@@ -1,4 +1,4 @@
-File:   sql/00_sources.sql-- Fixes:  none; it names where every fix reads from-- Reads:  hdfc_raw.customers, accounts, loans, products, transactions-- Makes:  src_customers, src_accounts, src_loans, src_products,--         src_transactions-- Rule:   a fix reads a source view, never a raw table
+-- File:   sql/00_sources.sql-- Fixes:  none; it names where every fix reads from-- Reads:  hdfc_raw.customers, accounts, loans, products, transactions-- Makes:  src_customers, src_accounts, src_loans, src_products,--         src_transactions-- Rule:   a fix reads a source view, never a raw table
 USE hdfc_work;                         -- the working database
 DROP VIEW IF EXISTS src_customers;     -- safe to run twice
 CREATE VIEW src_customers AS           -- the source of customer rows

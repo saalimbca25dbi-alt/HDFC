@@ -1,8 +1,3 @@
-SELECT c.customer_id, c.avg_monthly_balance_inr,  -- the stated figure
-  a.account_id, a.balance_inr                     -- each account
-FROM customers c JOIN accounts a                  -- the customer
-  ON a.customer_id = c.customer_id                -- and the accounts
-WHERE c.customer_id = 3;                          -- one customer
 -- File:   sql/02_total_balance.sql-- Fixes:  tab 3 defect 2-- Reads:  src_customers, src_accounts-- Makes:  v_customers-- Rule:   total_balance_inr is the sum over all accounts of a customer
 USE hdfc_work;                               -- the working database
 DROP VIEW IF EXISTS v_customers;             -- safe to run twice
@@ -21,3 +16,13 @@ LEFT JOIN (SELECT customer_id,               -- roll up FIRST
   FROM src_accounts                          -- the accounts
   GROUP BY customer_id) a                    -- one row per customer
   ON a.customer_id = c.customer_id;          -- one to one
+SELECT c.customer_id, c.avg_monthly_balance_inr,  -- the stated figure
+  a.account_id, a.balance_inr                     -- each account
+FROM hdfc_raw.customers c JOIN hdfc_raw.accounts a -- the customer
+  ON a.customer_id = c.customer_id                -- and the accounts
+WHERE c.customer_id = 3;                          -- one customer
+SELECT COUNT(*) AS rows_,                         -- all customers
+  ROUND(AVG(total_balance_inr), 2) AS new_avg,    -- the new total
+  (SELECT ROUND(AVG(avg_monthly_balance_inr), 2)  -- the old figure
+   FROM hdfc_raw.customers) AS old_avg            -- the stated column
+FROM v_customers;

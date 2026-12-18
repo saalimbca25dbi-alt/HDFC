@@ -7,6 +7,7 @@ SELECT t.*,                        -- every column as it was
 FROM src_transactions t            -- every transaction
 JOIN src_accounts a                -- and its account
   ON a.account_id = t.account_id;  -- on the key
-  SELECT COUNT(*) AS rows_,      -- all rows
+
+SELECT COUNT(*) AS rows_,      -- all rows
   SUM(before_open) AS flagged  -- flagged rows
 FROM v_txn_open;               -- the new view

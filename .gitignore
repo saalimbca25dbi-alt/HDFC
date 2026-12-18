@@ -4,11 +4,12 @@ backups/
 .env
 *.csv
 .venv/
+.venv-1/
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
 
-# Supplied source materials (databases, templates, and task documents)
+# Supplied source materials and nested duplicate folder
 Materials/
-
+HDFC-Retail-Banking-Analytics-main/

@@ -1,40 +1,75 @@
 # HDFC Retail Banking Analytics
 
-Student: To be completed by student  
-Course/Batch: To be completed by student
+Student: Muhammed Salim
+Course/Batch: BCA AI and Data science
 
 ## Project Question
+
 Which customers may leave, which loans may default, and what should the bank prioritize?
 
 ## About
-Classroom project using synthetic training data. It is not real HDFC Bank data and does not describe real customers. Results are for learning only and should not be used for real banking decisions.
+
+Classroom project using synthetic banking data.
+This is not real HDFC Bank data or records about real people.
 
 ## Repository Structure
-- `data/raw/` and `data/processed/`: local datasets and derived files; ignored by Git.
-- `sql/setup/`: database setup scripts.
-- `sql/practice/`: analysis queries and practice SQL.
-- `backups/`: local database backups; ignored by Git.
-- `notebooks/`: reproducible analysis and setup checks.
-- `reports/figures/`: exported report visuals.
-- `dashboard/`: dashboard application work.
-- `StudentName_HDFC_Day1_Repository/`: submission evidence folder (screenshots are added after setup).
+
+- `data/raw/` - Raw datasets (not committed)
+- `data/processed/` - Processed datasets (not committed)
+- `sql/` - Data cleaning views and feature engineering SQL scripts
+- `sql/setup/` - SQL setup scripts (including `practice_db_build.sql`)
+- `sql/practice/` - SQL practice files
+- `backups/` - Local backups (not committed)
+- `notebooks/` - Jupyter notebooks (`00_repository_verification.ipynb`, `sql_runner.ipynb`)
+- `reports/` - Analysis scope, data dictionary, metric definitions, summary, and validation workbooks
+- `reports/figures/` - Exported report visuals (`ER_Diagram_HDFC.png`)
+- `scripts/` - Repository verification scripts (`verify_repository.py`)
+- `dashboard/` - Streamlit dashboard (`app.py`)
+- `evidence/` - Submission evidence screenshots
 
 ## Tools
-Python, Git, GitHub, JupyterLab, SQL/MySQL, pandas, NumPy, SciPy, Matplotlib, scikit-learn, SQLAlchemy, PyMySQL, Streamlit, and python-dotenv.
+
+Python, Git, GitHub, Jupyter, SQL/MySQL, SQLite, pandas, NumPy, SciPy, Matplotlib, scikit-learn, SQLAlchemy, PyMySQL, Streamlit, Plotly, and openpyxl.
 
 ## Setup
-From the repository root in Windows Command Prompt:
 
-```bat
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install -r requirements.txt
-```
+1. Create a virtual environment:
 
-Copy `.env.example` to `.env` and fill in local connection details only if needed. Never commit `.env` or credentials. Launch JupyterLab with `jupyter lab` and open `notebooks/00_repository_verification.ipynb` to check the environment.
+   ```bat
+   python -m venv .venv
+   ```
+
+2. Activate it on Windows:
+
+   ```bat
+   .venv\Scripts\activate
+   ```
+
+3. Install dependencies:
+
+   ```bat
+   pip install -r requirements.txt
+   ```
+
+4. Verify the repository structure:
+
+   ```bat
+   python scripts/verify_repository.py
+   ```
+
+5. Run the dashboard:
+
+   ```bat
+   streamlit run dashboard/app.py
+   ```
 
 ## Data
-Synthetic CSV files are supplied separately and are not committed. Place local inputs under `data/raw/`; generated files belong under `data/processed/`. This repository must not contain real personal, account, or banking data. The task materials also include a synthetic SQLite database for later project work; it is not copied into the Git repository.
+
+Synthetic CSV files are supplied separately and are not committed to GitHub.
 
 ## Progress
-Day 1: Repository setup and environment verification.
+
+- Repository setup, `.gitignore` rules, and environment verification completed.
+- Data dictionary, analysis scope, and ER diagram completed.
+- SQL cleaning views and `customer_features` table scripts added.
+- Interactive Streamlit Credit Risk Dashboard implemented in `dashboard/app.py`.

@@ -11,4 +11,4 @@ FROM src_products p                   -- every holding
 JOIN src_customers c                  -- and its holder
   ON c.customer_id = p.customer_id    -- on the key
 WHERE p.product NOT IN ('Home Loan',  -- loans live in loans
-  'Personal Loan', 'Auto Loan');      -- loans live in loans    
+  'Personal Loan', 'Auto Loan');      -- loans live in loans
